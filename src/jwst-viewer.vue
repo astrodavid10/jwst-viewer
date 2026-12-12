@@ -583,6 +583,9 @@ function formatLy(ly: number): string {
 // batch's new names here (newest first). Matched via normalizeName, so exact
 // punctuation/casing isn't required.
 const FEATURED_ORDER: string[] = [
+  // December 2026 batch (potm2611a, weic2624a).
+  "Heavyweight stars at the heart of the Carina Nebula",
+  "Cassiopeia A (MIRI image, 2026)",
   // Late October 2026 batch (weic2622, potm2610, weic2621).
   "Cat’s Head Nebula (Webb NIRCam image)",
   "Cat’s Head Nebula (Webb MIRI image)",

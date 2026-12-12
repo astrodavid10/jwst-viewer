@@ -380,6 +380,10 @@ add("FRB 20240304B (NIRCam clean image)", "galaxy");                            
 add(["Cat’s Head Nebula (Hubble WFC3 image)", "Cat’s Head Nebula (Webb NIRCam image)",
   "Cat’s Head Nebula (Webb MIRI image)"], "nebula");                            // dust pillar in Carina
 
+// 2026-12 expansion (potm2611a, weic2624a).
+add("Heavyweight stars at the heart of the Carina Nebula", "nebula");            // WR 25 region, Carina
+add("Cassiopeia A (MIRI image, 2026)", "supernovaRemnant");                      // Cas A dust map
+
 /** Look up the fine object type for an image name. Returns null if unknown. */
 export function typeForName(name: string): JwstType | null {
   return RAW[normalizeName(name)] ?? null;

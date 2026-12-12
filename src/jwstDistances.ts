@@ -341,6 +341,13 @@ add("FRB 20240304B (NIRCam clean image)", { ly: 10.8 * GLY,
 add(["Cat’s Head Nebula (Hubble WFC3 image)", "Cat’s Head Nebula (Webb NIRCam image)",
   "Cat’s Head Nebula (Webb MIRI image)"], { ly: 7500, note: "Pillar in the Carina Nebula (release: ~7,500 ly)." });
 
+// ════════════════════════════════════════════════════════════════════════════
+// 2026-12 expansion: 2 new Places (potm2611a, weic2624a; 294 total).
+// ════════════════════════════════════════════════════════════════════════════
+add("Heavyweight stars at the heart of the Carina Nebula",
+  { ly: 7500, note: "WR 25 region of the Carina Nebula (release: 7,500 ly)." });
+add("Cassiopeia A (MIRI image, 2026)", { ly: 11000, note: "Cassiopeia A supernova remnant (2026 dust-composition release)." });
+
 /** Look up a curated distance (light-years) for an image by name. Returns null if unknown. */
 export function distanceForName(name: string): JwstDistance | null {
   return RAW[normalizeName(name)] ?? null;
