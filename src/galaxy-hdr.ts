@@ -28,11 +28,13 @@ const IS_COARSE_POINTER = (typeof window !== "undefined")
   && typeof window.matchMedia === "function"
   && window.matchMedia("(pointer: coarse)").matches;
 
-// Offscreen resolution relative to the drawing buffer. The galaxy is soft, so a
-// lower-res buffer is invisible but saves fill (overdraw is the slice stack's
-// main cost); capped by pixel count for 4K/5K desktops.
+// Offscreen resolution relative to the drawing buffer, capped by pixel count for
+// 4K/5K desktops. Phones get 1.0 too: WWT's canvas is CSS-px sized (never
+// × devicePixelRatio), so a phone's buffer is already only ~0.3 MP and a 0.6
+// scale left the galaxy ~225 px wide, visibly soft and blocky on a Retina
+// screen.
 const SCALE_DESKTOP = 1.0;
-const SCALE_MOBILE = 0.6;
+const SCALE_MOBILE = 1.0;
 const MAX_PIXELS = 3.2e6;
 const BLOOM_STRENGTH = 0.22;
 const BLOOM_THRESHOLD = 1.4;

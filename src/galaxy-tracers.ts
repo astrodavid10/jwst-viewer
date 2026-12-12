@@ -261,8 +261,13 @@ export function drawGalaxyTracers(renderContext: any, opacity: number): void {
   const mv = (Engine as any).Matrix3d.multiplyMatrix(renderContext.get_world(), renderContext.get_view());
   ctx.uniformMatrix4fv(uMV, false, mv.floatArray());
   ctx.uniformMatrix4fv(uProj, false, renderContext.get_projection().floatArray());
-  const dpr = typeof window.devicePixelRatio === "number" ? window.devicePixelRatio : 1;
-  ctx.uniform1f(uPixelScale, dpr * (IS_COARSE_POINTER ? 0.85 : 1));
+  // Size points in the canvas's own pixels. WWT sizes its canvas in CSS px
+  // (canvas.width = parent.clientWidth), never × devicePixelRatio, so scaling
+  // by DPR made every star 2-3x too big on phones. The ratio below is 1 for
+  // WWT and stays right if that ever changes.
+  const cv = ctx.canvas as HTMLCanvasElement;
+  const backing = cv.clientWidth > 0 ? ctx.drawingBufferWidth / cv.clientWidth : 1;
+  ctx.uniform1f(uPixelScale, backing);
   ctx.uniform2f(uNearFade, 1.0 * KPC_AU, 3.0 * KPC_AU);
 
   ctx.disableVertexAttribArray(0); ctx.disableVertexAttribArray(1);

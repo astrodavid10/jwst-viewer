@@ -472,6 +472,7 @@ import {
 } from "./wwt-hacks";
 import { prewarmGalaxySprites } from "./galaxy-sprites";
 import { prefetchGalaxyTracers } from "./galaxy-tracers";
+import { installGLStateCache } from "./gl-state-cache";
 import { croppedTileUrl } from "./thumb-crop";
 import { installMarkerCloud, setMarkerCloudOpacity, setMarkerHighlight, MarkerRow } from "./marker-renderer";
 import { installFootprints, setFootprintsVisible, FootprintVertex } from "./footprints";
@@ -1669,6 +1670,9 @@ export default defineComponent({
     // the patches only take effect once we enter solar-system mode.
     install3DHacks(): void {
       const ctl = WWTControl.singleton;
+      // Answer WWT's and our renderers' GL state queries from a JS shadow
+      // instead of stalling on the GPU (~30 ms a frame in 3D; gl-state-cache.ts).
+      installGLStateCache((ctl.renderContext as unknown as { gl: WebGL2RenderingContext }).gl);
 
       // Settings for a clean cosmos: no built-in stars/figures/crosshairs.
       // showSolarSystem defaults true in the engine; leaving it on makes the 2D
