@@ -58,13 +58,13 @@ function init(ctx: any): void {
 }
 
 // Build a flat Float32Array of LINE segment endpoints (world AU) from the
-// galactocentric polylines, h=0 plane.
+// galactocentric polylines (arms follow the warped mid-plane; bar/Sun at h=0).
 function buildSegments(): Float32Array {
   const segs: number[] = [];
   const pushLine = (pts: number[][]): void => {
     for (let i = 0; i + 1 < pts.length; i++) {
-      const a = galToWorld(pts[i][0], pts[i][1], 0);
-      const b = galToWorld(pts[i + 1][0], pts[i + 1][1], 0);
+      const a = galToWorld(pts[i][0], pts[i][1], pts[i][2] ?? 0);
+      const b = galToWorld(pts[i + 1][0], pts[i + 1][1], pts[i + 1][2] ?? 0);
       segs.push(a.x, a.y, a.z, b.x, b.y, b.z);
     }
   };

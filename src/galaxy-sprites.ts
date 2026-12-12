@@ -28,6 +28,7 @@ import * as Engine from "@wwtelescope/engine";
 import { buildGalaxyAtlas, GalaxyAtlas } from "./galaxy-atlas";
 import { buildGalaxySprites, GalaxySprite } from "./galaxy-structure";
 import { DEBUG } from "./debug";
+import { galaxyDustBlend, galaxyGlowBlend, galaxyHDRActive, invalidateGalaxyHDR } from "./galaxy-hdr";
 
 const IS_COARSE_POINTER = (typeof window !== "undefined")
   && typeof window.matchMedia === "function"
@@ -76,7 +77,9 @@ uniform sampler2D uAtlas;
 uniform float uOpacity;
 void main() {
   float t = texture2D(uAtlas, vUV).a;
-  float a = t * vColor.a * uOpacity;
+  // Capped below 1: float (HDR) targets don't clamp blend factors, so a dust
+  // alpha > 1 would make ONE_MINUS_SRC_ALPHA negative.
+  float a = min(t * vColor.a * uOpacity, 0.97);
   if (a <= 0.002) discard;
   gl_FragColor = vec4(vColor.rgb * a, a);
 }
@@ -330,7 +333,7 @@ function bindInstanceAttribs(ctx: any, vbo: any): void {
  * guaranteed by the caller (Grids.drawGalaxyImage runs in solar-system mode).
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function drawGalaxySprites(renderContext: any, opacity: number, exposure: number): void {
+export function drawGalaxySprites(renderContext: any, opacity: number, exposure: number, glowOnly = false): void {
   if (typeof window === "undefined") { return; }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const w = window as any;
@@ -342,7 +345,7 @@ export function drawGalaxySprites(renderContext: any, opacity: number, exposure:
   // survives, `built = false` (set in init()) forces a re-upload into it.
   if (!initialized || cachedGl !== ctx) { init(ctx); }
   if (unsupported || buildFailed || !prog) { return; }
-  if (!built) { build(ctx); }
+  if (!built) { build(ctx); invalidateGalaxyHDR(); }
   if (dustCount === 0 && glowCount === 0) { return; }
 
   // Save the GL state we touch.
@@ -391,9 +394,11 @@ export function drawGalaxySprites(renderContext: any, opacity: number, exposure:
 
   // Dust pass: multiplicative darkening, tracks the raw zoom fade (no exposure).
   const dustMul = typeof w.__gxDust === "number" ? Math.max(0, w.__gxDust) : 1;
-  if (dustCount > 0 && dustMul > 0) {
-    ctx.uniform1f(uOpacity, opacity * dustMul);
-    ctx.blendFunc(ctx.ZERO, ctx.ONE_MINUS_SRC_ALPHA);
+  if (dustCount > 0 && dustMul > 0 && !glowOnly) {
+    // HDR: dust absorbs linear light BEFORE the tonemap, which compresses its
+    // contrast in the saturated inner disc — boost it to keep the calibrated lanes.
+    ctx.uniform1f(uOpacity, opacity * dustMul * (galaxyHDRActive() ? HDR_DUST_BOOST : 1));
+    galaxyDustBlend(ctx);
     bindInstanceAttribs(ctx, dustVbo);
     drawInstanced(ctx.TRIANGLE_STRIP, 0, 4, dustCount);
   }
@@ -403,7 +408,7 @@ export function drawGalaxySprites(renderContext: any, opacity: number, exposure:
   // slice stack), scaled by the shared exposure.
   if (glowCount > 0) {
     ctx.uniform1f(uOpacity, opacity * exposure);
-    ctx.blendFunc(ctx.ONE, ctx.ONE_MINUS_SRC_COLOR);
+    galaxyGlowBlend(ctx);
     bindInstanceAttribs(ctx, glowVbo);
     drawInstanced(ctx.TRIANGLE_STRIP, 0, 4, glowCount);
   }
@@ -428,9 +433,12 @@ export function drawGalaxySprites(renderContext: any, opacity: number, exposure:
   ctx.useProgram(oldProg);
 }
 
+const HDR_DUST_BOOST = 1.25;
+
 /** Re-run the structure + atlas build (after a tier / calibration knob change). */
 export function rebuildGalaxySprites(): void {
   built = false;
+  invalidateGalaxyHDR();
   cachedAtlas = null;
   cachedDustBuf = null;
   cachedGlowBuf = null;

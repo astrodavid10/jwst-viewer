@@ -44,10 +44,13 @@
 // engine internals are reached via `(Engine as any)`.
 import * as Engine from "@wwtelescope/engine";
 import { MW_ANGLE_SCALE, UNITS_PER_KPC, imageUnitsToWorld, obliquityRad } from "./galaxy-frame";
+import { midplaneKpc, planeToV2 } from "./galaxy-model";
 import { drawGalaxySprites, rebuildGalaxySprites } from "./galaxy-sprites";
 import { drawGalaxyDebugArms } from "./galaxy-debug";
+import { beginGalaxyHDR, endGalaxyHDR, galaxyGlowBlend, invalidateGalaxyHDR, setGalaxyHDRPixelBudget } from "./galaxy-hdr";
 import { DEBUG } from "./debug";
-import { GALAXY_LITE } from "./quality";
+import { GALAXY_LITE, GALAXY_VOLUME } from "./quality";
+import { drawGalaxyVolume, galaxyAutoExposure, galaxyVolumeReady } from "./galaxy-volume";
 
 // Master switch (kept from v2; jwst-viewer's install path is unconditional).
 export const GALAXY3D_ENABLED = true;
@@ -59,8 +62,8 @@ export const GALAXY3D_ENABLED = true;
 // cheap; it exists so the Phase B warp can displace outer-ring vertices.
 const SLICE_HEIGHTS_DESKTOP_KPC = [0.12, 0.28, 0.5, 0.85, 1.5];
 const SLICE_HEIGHTS_MOBILE_KPC = [0.2, 0.7];
-const GRID_SUBDIVS_DESKTOP = 24;
-const GRID_SUBDIVS_MOBILE = 16;
+const GRID_SUBDIVS_DESKTOP = 32;
+const GRID_SUBDIVS_MOBILE = 20;
 // Total additive strength of the whole stack relative to the base quad.
 // Calibrated in a headed GPU browser 2026-06-12: the envelope eats most of each
 // slice's weight, so the raw stack needs this much gain to read as a volume
@@ -196,13 +199,16 @@ function buildSliceMesh(): SliceMesh {
     const isBase = s === 0;
     const hKpc = isBase ? 0 : heights[(s - 1) >> 1] * ((s - 1) % 2 === 0 ? 1 : -1);
     const weight = isBase ? 1.0 : weights[(s - 1) >> 1] * sliceGain;
-    const hUnits = hKpc * UNITS_PER_KPC;
     for (let iy = 0; iy <= subdivs; iy++) {
       // lat runs −64 → +64 about the image center (= the GC), scaled — the
       // exact extents/UV mapping of the base quad in _patchGalaxyVertexBuffer.
       const latU = (-64 + 128 * (iy / subdivs)) * MW_ANGLE_SCALE;
       for (let ix = 0; ix <= subdivs; ix++) {
         const lngU = (-64 + 128 * (ix / subdivs)) * MW_ANGLE_SCALE;
+        // P1: every slice (base plane included) follows the warped mid-plane
+        // (galaxy-model.ts), so texture, slices and sprites bend together.
+        const [vx, vy] = planeToV2(lngU / UNITS_PER_KPC, latU / UNITS_PER_KPC);
+        const hUnits = (hKpc + midplaneKpc(vx, vy)) * UNITS_PER_KPC;
         const pt = imageUnitsToWorld(lngU, latU, hUnits, ecliptic);
         verts[vi++] = pt.x;
         verts[vi++] = pt.y;
@@ -363,6 +369,34 @@ export function drawGalaxyEnsemble(renderContext: any, opacity: number): void {
   if (meshDirty) { uploadMesh(); }
   if (indexCount === 0 || !prog || !vbo || !ibo) { return; }
 
+  // P5: render the emissive layers into the HDR buffer (galaxy-hdr.ts), or
+  // reuse last frame's if nothing moved; "direct" = old screen-blend path.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const mvSig = (Engine as any).Matrix3d.multiplyMatrix(renderContext.get_world(), renderContext.get_view());
+  const exposureSig = typeof w.__gxExposure === "number" ? w.__gxExposure : 1;
+  const sig = [Array.from(mvSig.floatArray() as ArrayLike<number>).join(","),
+    Array.from(renderContext.get_projection().floatArray() as ArrayLike<number>).join(","),
+    opacity.toFixed(4), exposureSig, w.__gxThickness, w.__gxDust, w.__gxSpritesOff, String(texHandle ? 1 : 0)].join("|");
+  // Volume mode ray-marches per pixel: render it at ≤ ~1 MP (0.45 MP on
+  // phones) and let the bilinear composite upscale — invisible on the soft disc.
+  if (GALAXY_VOLUME) { setGalaxyHDRPixelBudget(isMobileTier() ? 4.5e5 : 1.0e6); }
+  const hdrMode = beginGalaxyHDR(ctx, sig);
+  if (hdrMode === "reuse") {
+    endGalaxyHDR("reuse");
+    drawGalaxyDebugArms(renderContext, opacity);
+    return;
+  }
+  // P6: ray-marched volume (needs the HDR buffer). Glow puffs + knots first,
+  // then the volume, which attenuates them by its transmittance.
+  if (GALAXY_VOLUME && hdrMode === "draw" && galaxyVolumeReady(ctx)) {
+    const exposureV = (typeof w.__gxExposure === "number" ? w.__gxExposure : 1) * galaxyAutoExposure(renderContext);
+    drawGalaxySprites(renderContext, opacity, exposureV, true);
+    drawGalaxyVolume(renderContext, texHandle, opacity, exposureV);
+    endGalaxyHDR("draw");
+    drawGalaxyDebugArms(renderContext, opacity);
+    return;
+  }
+
   // Save the GL state we touch.
   const oldProg = ctx.getParameter(ctx.CURRENT_PROGRAM);
   const oldArrBuf = ctx.getParameter(ctx.ARRAY_BUFFER_BINDING);
@@ -423,7 +457,7 @@ export function drawGalaxyEnsemble(renderContext: any, opacity: number): void {
   // unchanged (dst ≈ 0 ⇒ screen ≈ additive). Slices are visible from both
   // sides, so no face culling.
   ctx.enable(ctx.BLEND);
-  ctx.blendFunc(ctx.ONE, ctx.ONE_MINUS_SRC_COLOR);
+  galaxyGlowBlend(ctx); // HDR: additive (tonemapped later); direct: screen
   ctx.disable(ctx.DEPTH_TEST);
   ctx.depthMask(false);
   ctx.disable(ctx.CULL_FACE);
@@ -450,6 +484,7 @@ export function drawGalaxyEnsemble(renderContext: any, opacity: number): void {
   // Phase B: dust + glow sprite clouds over the slice stack (each saves/restores
   // its own GL state). Glow shares the slice exposure; dust tracks the raw fade.
   drawGalaxySprites(renderContext, opacity, exposure);
+  if (hdrMode === "draw") { endGalaxyHDR("draw"); }
   // §5 calibration overlay — only when window.__gxDebugArms is set.
   drawGalaxyDebugArms(renderContext, opacity);
 }
@@ -464,5 +499,6 @@ export function installGalaxy3D(): void {
 /** Drop the slice mesh + sprite buffers; both rebuild (current tier) next draw. */
 export function rebuildGalaxy3D(): void {
   meshDirty = true;
+  invalidateGalaxyHDR();
   rebuildGalaxySprites();
 }

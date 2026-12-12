@@ -9,7 +9,8 @@
 //          kiosk 3D interlude all work the same. For older or low-memory
 //          devices, and anything without WebGL2.
 //
-// ?galaxy=lite or ?galaxy=full forces a tier (works with ?kiosk=1 too).
+// ?galaxy=lite or ?galaxy=full forces a tier (works with ?kiosk=1 too);
+// ?galaxy=volume is the full tier with the ray-marched volume (P6).
 // Without it, lite is picked automatically for devices that report ≤ 4 GB of
 // memory, lack WebGL2, or can't hold a 4096² texture.
 import { stringParam } from "./urlParams";
@@ -19,6 +20,7 @@ export type GalaxyTier = "full" | "lite";
 function detectTier(): GalaxyTier {
   const forced = stringParam("galaxy");
   if (forced === "lite" || forced === "full") { return forced; }
+  if (forced === "volume") { return "full"; }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mem = (navigator as any).deviceMemory as number | undefined;
@@ -37,6 +39,10 @@ function detectTier(): GalaxyTier {
 
 export const GALAXY_TIER: GalaxyTier = detectTier();
 export const GALAXY_LITE = GALAXY_TIER === "lite";
+// ?galaxy=volume — the full tier with the ray-marched volume galaxy
+// (galaxy-volume.ts, P6) in place of the slice stack + dust sprites. Opt-in
+// while it is evaluated; falls back to slices without WebGL2 / half-float.
+export const GALAXY_VOLUME = stringParam("galaxy") === "volume";
 
 const GAIA_4K_URL = "https://data1.wwtassets.org/packages/2025/01_gaia_milky_way/Gaia-HighContrast-MilkyWay-4k.jpg";
 // Same image downsampled to 2048² (public/gaia-milkyway-2k.jpg); relative so it

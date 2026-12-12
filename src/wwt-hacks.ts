@@ -24,6 +24,7 @@ import { drawFootprints } from "./footprints";
 // WWT's own galaxy-image quad while active.
 import { MW_ANGLE_SCALE, imageUnitsToWorld } from "./galaxy-frame";
 import { drawGalaxyEnsemble, ensembleHandlesBasePlane } from "./galaxy3d";
+import { drawGalaxyTracers } from "./galaxy-tracers";
 import { DEBUG } from "./debug";
 import { GALAXY_LITE } from "./quality";
 
@@ -406,6 +407,8 @@ export function drawGalaxyImage(renderContext, _opacity) {
         _galaxyVertexBufferPatched = true;
       }
     }
+    // Real Gaia DR4 tracer stars (every tier, lite included), same zoom fade.
+    drawGalaxyTracers(renderContext, opacity);
   }
 }
 

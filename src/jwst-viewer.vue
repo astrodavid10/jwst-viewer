@@ -212,6 +212,12 @@
               <a href="https://twitter.com/ADavidWeigel" target="_blank" rel="noopener noreferrer" class="links">A. David Weigel</a>,
               <a href="https://www.cosmicds.cfa.harvard.edu/" target="_blank" rel="noopener noreferrer" class="links">CosmicDS</a> &amp;
               the <a href="https://worldwidetelescope.org/home/" target="_blank" rel="noopener noreferrer" class="links">WorldWide Telescope</a> team.
+              <span class="intro-credits-mw">
+                3D Milky Way:
+                <a href="https://www.cosmos.esa.int/web/gaia/milky-way" target="_blank" rel="noopener noreferrer" class="links">ESA/Gaia/DPAC, S. Payne-Wardenaar</a>
+                (CC BY-SA 3.0 IGO); star positions from
+                <a href="https://www.cosmos.esa.int/web/gaia/dr4" target="_blank" rel="noopener noreferrer" class="links">Gaia DR4</a>.
+              </span>
             </div>
           </div>
         </div>
@@ -424,6 +430,7 @@
         <a href="https://worldwidetelescope.org/home/" target="_blank" rel="noopener noreferrer">
           <img alt="WWT" src="./assets/logo_wwt.png" />
         </a>
+        <span v-if="mode3D" class="mw-credit">Milky Way: ESA/Gaia/DPAC, S.&nbsp;Payne-Wardenaar (CC&nbsp;BY-SA&nbsp;3.0&nbsp;IGO) · Gaia&nbsp;DR4</span>
       </div>
 
       <!-- Staff-visible warning when the take-home QR would point somewhere a
@@ -464,6 +471,7 @@ import {
   prefetchCosmos,
 } from "./wwt-hacks";
 import { prewarmGalaxySprites } from "./galaxy-sprites";
+import { prefetchGalaxyTracers } from "./galaxy-tracers";
 import { croppedTileUrl } from "./thumb-crop";
 import { installMarkerCloud, setMarkerCloudOpacity, setMarkerHighlight, MarkerRow } from "./marker-renderer";
 import { installFootprints, setFootprintsVisible, FootprintVertex } from "./footprints";
@@ -1722,6 +1730,8 @@ export default defineComponent({
       this.warm3DTimers.push(window.setTimeout(() => {
         Grids._milkyWayImage = Texture.fromUrl(gaiaMilkyWayUrl());
       }, delay));
+      // Real Gaia DR4 tracer stars (~0.75 MB, every tier) — galaxy-tracers.ts.
+      this.warm3DTimers.push(window.setTimeout(() => prefetchGalaxyTracers(), delay + 1500));
       // The lite tier never draws the SDSS cosmos or the galaxy sprites, so
       // it skips their downloads and atlas build entirely.
       if (!GALAXY_LITE) {
@@ -3598,6 +3608,20 @@ export default defineComponent({
     width: auto;
     vertical-align: middle;
   }
+
+  .mw-credit {
+    font-size: 0.68rem;
+    color: rgba(255, 255, 255, 0.55);
+    max-width: 22rem;
+    line-height: 1.2;
+  }
+}
+
+.intro-credits-mw {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.85em;
+  opacity: 0.8;
 }
 
 /* Kiosk top-center bar: fixed just below the thumbnail strip, holding the
