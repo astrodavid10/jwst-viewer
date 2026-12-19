@@ -384,6 +384,9 @@ add(["Cat’s Head Nebula (Hubble WFC3 image)", "Cat’s Head Nebula (Webb NIRCa
 add("Heavyweight stars at the heart of the Carina Nebula", "nebula");            // WR 25 region, Carina
 add("Cassiopeia A (MIRI image, 2026)", "supernovaRemnant");                      // Cas A dust map
 
+// 2026-12-19 (potm2612a).
+add("NGC 602 (MIRI image)", "starCluster");                                     // young cluster in N90, SMC
+
 /** Look up the fine object type for an image name. Returns null if unknown. */
 export function typeForName(name: string): JwstType | null {
   return RAW[normalizeName(name)] ?? null;

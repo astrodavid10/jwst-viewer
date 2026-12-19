@@ -348,6 +348,9 @@ add("Heavyweight stars at the heart of the Carina Nebula",
   { ly: 7500, note: "WR 25 region of the Carina Nebula (release: 7,500 ly)." });
 add("Cassiopeia A (MIRI image, 2026)", { ly: 11000, note: "Cassiopeia A supernova remnant (2026 dust-composition release)." });
 
+// 2026-12-19: 1 new Place (potm2612a; 295 total).
+add("NGC 602 (MIRI image)", { ly: 200000, note: "Young cluster NGC 602 in the SMC (release: 200,000 ly)." });
+
 /** Look up a curated distance (light-years) for an image by name. Returns null if unknown. */
 export function distanceForName(name: string): JwstDistance | null {
   return RAW[normalizeName(name)] ?? null;
