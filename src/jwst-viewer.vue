@@ -112,8 +112,9 @@
             <font-awesome-icon icon="circle-nodes" /> COSMOS-Web galaxies {{ showCosmosWeb ? '(on)' : '(off)' }}{{ cosmosWebLoading ? ' …' : '' }}
           </button></li>
           -->
-          <li><button type="button" class="hamb-menu-item" @click="openLink('https://www.rocketcenter.com/INTUITIVEPlanetarium/InteractiveAstronomy', 'INTUITIVE Planetarium')">
-            <font-awesome-icon icon="building-columns" /> <span class="hamb-menu-label"><em>INTUITIVE</em><sup>®</sup>&nbsp;Planetarium</span>
+          <li><button type="button" class="hamb-menu-item" @click="openLink('https://cupolacreativelabs.io/', 'Cupola Creative Labs')">
+            <img alt="" class="hamb-menu-logo" src="./assets/cupola-favicon.svg" width="16" height="16" />
+            <span class="hamb-menu-label">Cupola Creative Labs</span>
           </button></li>
           <li><button type="button" class="hamb-menu-item" @click="openLink('https://worldwidetelescope.org/home/', 'WorldWide Telescope')">
             <img alt="WWT" class="hamb-menu-logo" src="./assets/logo_wwt.png" width="16" height="16" />
@@ -158,8 +159,8 @@
             </button>
 
             <div class="intro-modal-logos">
-              <a href="https://www.rocketcenter.com/INTUITIVEPlanetarium" target="_blank" rel="noopener noreferrer">
-                <img alt="INTUITIVE Planetarium at the U.S. Space &amp; Rocket Center" src="./assets/ip-ussrc.png" class="intro-logo-ip" />
+              <a href="https://cupolacreativelabs.io/" target="_blank" rel="noopener noreferrer" class="intro-logo-maker">
+                <img alt="Cupola Creative Labs" src="./assets/cupola-horizontal-color-on-dark.svg" class="intro-logo-cupola" />
               </a>
               <div class="intro-logo-row">
                 <a href="https://www.cosmicds.cfa.harvard.edu/" target="_blank" rel="noopener noreferrer" class="intro-logo-attr">
@@ -2955,7 +2956,7 @@ export default defineComponent({
 
   /* Leading glyph (font-awesome icon or WWT logo): fixed-width gutter so the
      labels line up. Scoped to the leading element so it never squishes the
-     label text (e.g. the italic "INTUITIVE"). */
+     label text. */
   > i,
   > .hamb-menu-logo {
     flex: 0 0 1.2rem;
@@ -3052,7 +3053,7 @@ export default defineComponent({
   cursor: pointer;
 }
 
-/* Splash logos: a bigger Rocket Center logo, then two attribution rows pairing
+/* Splash logos: the Cupola Creative Labs logo, then two attribution rows pairing
    each logo with its caption ("…CosmicDS toolkit" / "Powered by WWT") — matches
    the exo-sonification splash, and sidesteps having to size-match a bare sphere
    against the CosmicDS wordmark. */
@@ -3064,12 +3065,18 @@ export default defineComponent({
   margin-bottom: 0.9rem;
 }
 
-.intro-logo-ip {
+/* Cupola horizontal logo (brand guide: color-on-dark, at least 200px wide,
+   clear space of one pane depth, about 20% of its height, on every side). */
+.intro-logo-maker {
+  display: block;
+  padding: 16px;
+}
+
+.intro-logo-cupola {
+  display: block;
   height: 80px;
-  max-width: 85%;
   width: auto;
-  object-fit: contain;
-  margin-bottom: 0.25rem;
+  max-width: 100%;
 }
 
 .intro-logo-row {

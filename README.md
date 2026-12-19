@@ -3,9 +3,10 @@
 James Webb Space Telescope imagery in WorldWide Telescope: a searchable gallery of
 292 Webb images placed on the sky, crossfading between them; a 3D view that puts
 each image at its true distance; a guided tour; same-target compare mode; and a
-museum kiosk mode. Built for INTUITIVE® Planetarium with the CosmicDS toolkit.
+museum kiosk mode. Built by Cupola Creative Labs with the CosmicDS toolkit
+(first developed for the INTUITIVE® Planetarium, U.S. Space & Rocket Center).
 
-Live site: https://astrodavid10.github.io/jwst-viewer/
+Live site: https://cupola.studio/jwst/
 
 ## Stack
 
